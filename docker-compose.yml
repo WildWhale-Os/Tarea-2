@@ -1,0 +1,29 @@
+services:
+  api:
+    image: devwild/tarea2-api:latest
+    container_name: tarea2-api
+    restart: unless-stopped
+    networks:
+      - tarea1-network
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+
+  app:
+    image: devwild/tarea2-app:latest
+    container_name: tarea2-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - tarea1-network
+    env_file:
+      - .env
+
+networks:
+  tarea1-network:
+    driver: bridge

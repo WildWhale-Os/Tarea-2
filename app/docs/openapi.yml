@@ -1,0 +1,267 @@
+openapi: 3.0.3
+info:
+  title: API de Gestión de Entidades (Tarea 2)
+  description: API para la administración de asesores, clientes y proveedores con soporte para autenticación JWT.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001/api/v1
+    description: Servidor de desarrollo local
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+
+  schemas:
+    Advisor:
+      type: object
+      required: [rut, name, isCompany]
+      properties:
+        rut:
+          type: string
+          description: RUT chileno válido (con o sin puntos y guión)
+          example: "12.345.678-9"
+        name:
+          type: string
+          description: Nombre completo o razón social
+          example: "Juan Pérez"
+        isCompany:
+          type: boolean
+          description: Indica si la entidad es una empresa
+          example: false
+
+    Client:
+      $ref: '#/components/schemas/Advisor'
+
+    Supplier:
+      $ref: '#/components/schemas/Advisor'
+
+    Response:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          oneOf:
+            - type: object
+            - type: array
+              items: {}
+          nullable: true
+        error:
+          type: string
+          nullable: true
+          example: null
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          type: string
+          nullable: true
+          default: null
+        error:
+          type: string
+          example: "Mensaje de error descriptivo"
+
+paths:
+  /health:
+    get:
+      summary: Verificar estado del servicio
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: "ok" }
+                  db: { type: string, example: "connected" }
+
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Login de usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: "admin@example.com" }
+                password: { type: string, example: "password123" }
+      responses:
+        200:
+          description: Token generado exitosamente
+        401:
+          description: Credenciales inválidas
+
+  # --- ADVISORS ---
+  /advisors/getAll:
+    get:
+      tags: [Asesores]
+      summary: Listar todos los asesores
+      responses:
+        200:
+          description: Lista de asesores
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Response'
+                  - properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Advisor' }
+
+  /advisors/upsert:
+    post:
+      tags: [Asesores]
+      summary: Crear o actualizar asesor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Advisor' }
+      responses:
+        201:
+          description: Procesado correctamente
+        400:
+          description: Error de validación
+
+  /advisors/getByRut/{rut}:
+    get:
+      tags: [Asesores]
+      summary: Obtener asesor por RUT
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Datos del asesor
+        404:
+          description: No encontrado
+
+  /advisors/remove/{rut}:
+    delete:
+      tags: [Asesores]
+      summary: Eliminar asesor
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Eliminado con éxito
+
+  # --- CLIENTS ---
+  /clients/getAll:
+    get:
+      tags: [Clientes]
+      summary: Listar todos los clientes
+      responses:
+        200:
+          description: Lista de clientes
+
+  /clients/upsert:
+    post:
+      tags: [Clientes]
+      summary: Crear o actualizar cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Client' }
+      responses:
+        201:
+          description: Procesado correctamente
+
+  /clients/getByRut/{rut}:
+    get:
+      tags: [Clientes]
+      summary: Obtener cliente por RUT
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Datos del cliente
+
+  /clients/remove/{rut}:
+    delete:
+      tags: [Clientes]
+      summary: Eliminar cliente
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Eliminado con éxito
+
+  # --- SUPPLIERS ---
+  /suppliers/getAll:
+    get:
+      tags: [Proveedores]
+      summary: Listar todos los proveedores
+      responses:
+        200:
+          description: Lista de proveedores
+
+  /suppliers/upsert:
+    post:
+      tags: [Proveedores]
+      summary: Crear o actualizar proveedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Supplier' }
+      responses:
+        201:
+          description: Procesado correctamente
+
+  /suppliers/getByRut/{rut}:
+    get:
+      tags: [Proveedores]
+      summary: Obtener proveedor por RUT
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Datos del proveedor
+
+  /suppliers/remove/{rut}:
+    delete:
+      tags: [Proveedores]
+      summary: Eliminar proveedor
+      parameters:
+        - name: rut
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Eliminado con éxito
